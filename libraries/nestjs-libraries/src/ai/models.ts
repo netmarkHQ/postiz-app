@@ -1,5 +1,6 @@
 import { anthropic } from '@ai-sdk/anthropic';
 import { openai } from '@ai-sdk/openai';
+import type { LanguageModel } from 'ai';
 import { ChatAnthropic } from '@langchain/anthropic';
 import { ChatOpenAI } from '@langchain/openai';
 import { BaseChatModel } from '@langchain/core/language_models/chat_models';
@@ -12,7 +13,7 @@ export const hasTextAiKey = () => useClaude() || !!process.env.OPENAI_API_KEY;
 const claudeModel = () => process.env.CLAUDE_MODEL || 'claude-sonnet-5-6';
 const OPENAI_MODEL = 'gpt-6.2-sol';
 
-export const agentModel = () =>
+export const agentModel = (): LanguageModel =>
   useClaude() ? anthropic(claudeModel()) : openai(OPENAI_MODEL);
 
 export const chatModel = (useResponsesApi = false): BaseChatModel =>
