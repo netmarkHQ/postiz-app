@@ -41,7 +41,9 @@
   },
   "dependencies": {
     "@ag-ui/mastra": "^1.1.4",
+    "@ai-sdk/anthropic": "^2",
     "@ai-sdk/openai": "^2.0.52",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@atproto/api": "^0.15.15",
     "@aws-sdk/client-kms": "^3.1003.0",
     "@aws-sdk/client-s3": "^3.787.0",
@@ -56,6 +58,7 @@
     "@copilotkit/runtime-client-gql": "1.72.0",
     "@dub/analytics": "^0.0.32",
     "@hookform/resolvers": "^3.3.4",
+    "@langchain/anthropic": "^1",
     "@langchain/community": "^1.1.27",
     "@langchain/core": "^1.1.39",
     "@langchain/langgraph": "^1.2.8",
