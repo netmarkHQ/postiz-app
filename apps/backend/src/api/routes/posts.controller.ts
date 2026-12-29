@@ -9,12 +9,16 @@ import {
   Put,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Organization, User } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { ApiTags } from '@nestjs/swagger';
 import { GeneratorDto } from '@gitroom/nestjs-libraries/dtos/generator/generator.dto';
@@ -24,6 +28,7 @@ import { Response } from 'express';
 import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CreateTagDto } from '@gitroom/nestjs-libraries/dtos/posts/create.tag.dto';
+import { SeparatePostsDto } from '@gitroom/nestjs-libraries/dtos/posts/separate.posts.dto';
 import {
   AuthorizationActions,
   Sections,
@@ -34,6 +39,8 @@ import {
   ResolveCommentDto,
 } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { RealIP } from 'nestjs-real-ip';
+import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.content.service';
+import { LinkPreviewDto } from '@gitroom/nestjs-libraries/dtos/posts/link.preview.dto';
 
 @ApiTags('Posts')
 @Controller('/posts')
@@ -41,7 +48,8 @@ export class PostsController {
   constructor(
     private _postsService: PostsService,
     private _agentGraphService: AgentGraphService,
-    private _shortLinkService: ShortLinkService
+    private _shortLinkService: ShortLinkService,
+    private _extractContentService: ExtractContentService
   ) {}
 
   @Get('/:id/statistics')
@@ -84,12 +92,19 @@ export class PostsController {
 
   @Post('/:id/comments')
   async createComment(
+    @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
     @Param('id') id: string,
     @Body() body: CreatePublicCommentDto,
     @RealIP() ip: string
   ) {
-    return this._postsService.createPublicComment(id, body, user.id, ip);
+    return this._postsService.createPublicComment(
+      id,
+      body,
+      user.id,
+      ip,
+      org.id
+    );
   }
 
   @Put('/comments/:commentId/resolve')
@@ -158,6 +173,21 @@ export class PostsController {
     @Query() query: GetPostsListDto
   ) {
     return this._postsService.getPostsList(org.id, query);
+  }
+
+  @Get('/search')
+  searchPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: SearchPostsDto
+  ) {
+    return this._postsService.searchPosts(org.id, query);
+  }
+
+  @Get('/link-preview')
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 300, ttl: 3600000 } })
+  async linkPreview(@Query() query: LinkPreviewDto) {
+    return (await this._extractContentService.linkPreview(query.url)) || {};
   }
 
   @Get('/old')
@@ -306,9 +336,10 @@ export class PostsController {
   }
 
   @Post('/separate-posts')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
   async separatePosts(
     @GetOrgFromRequest() org: Organization,
-    @Body() body: { content: string; len: number }
+    @Body() body: SeparatePostsDto
   ) {
     return this._postsService.separatePosts(body.content, body.len);
   }
