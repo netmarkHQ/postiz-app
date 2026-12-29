@@ -10,12 +10,15 @@ import {
 } from '@nestjs/common';
 import {
   CopilotRuntime,
-  OpenAIAdapter,
   copilotRuntimeNodeHttpEndpoint,
 } from '@copilotkit/runtime';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Organization } from '@prisma/client';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import {
+  copilotAdapter,
+  hasTextAiKey,
+} from '@gitroom/nestjs-libraries/ai/models';
 import { MastraAgent } from '@ag-ui/mastra';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { Request, Response } from 'express';
@@ -34,7 +37,6 @@ const copilotCors = () => ({
   origin: [
     process.env.FRONTEND_URL,
     'http://localhost:6274',
-    ...(process.env.MAIN_URL ? [process.env.MAIN_URL] : []),
   ],
   credentials: !process.env.NOT_SECURED,
 });
@@ -46,12 +48,10 @@ export class CopilotController {
     private _mastraService: MastraService
   ) {}
   @Post('/chat')
+  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
   chatAgent(@Req() req: Request, @Res() res: Response) {
-    if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
-    ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+    if (!hasTextAiKey()) {
+      Logger.warn('OpenAI or Anthropic API key not set, chat functionality will not work');
       return;
     }
 
@@ -59,9 +59,7 @@ export class CopilotController {
       endpoint: '/copilot/chat',
       cors: copilotCors(),
       runtime: new CopilotRuntime(),
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: copilotAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);
@@ -74,11 +72,8 @@ export class CopilotController {
     @Res() res: Response,
     @GetOrgFromRequest() organization: Organization
   ) {
-    if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
-    ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+    if (!hasTextAiKey()) {
+      Logger.warn('OpenAI or Anthropic API key not set, chat functionality will not work');
       return;
     }
     const mastra = await this._mastraService.mastra();
@@ -105,9 +100,7 @@ export class CopilotController {
       endpoint: '/copilot/agent',
       cors: copilotCors(),
       runtime,
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: copilotAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);

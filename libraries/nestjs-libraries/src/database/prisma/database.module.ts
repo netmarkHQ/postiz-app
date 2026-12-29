@@ -8,6 +8,8 @@ import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/s
 import { SubscriptionRepository } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.repository';
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { MetricsService } from '@gitroom/nestjs-libraries/database/prisma/metrics/metrics.service';
+import { MetricsRepository } from '@gitroom/nestjs-libraries/database/prisma/metrics/metrics.repository';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.repository';
@@ -29,9 +31,15 @@ import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { ClippingService } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.service';
 import { ClippingRepository } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.repository';
+import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
+import { AutomationRepository } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.repository';
 import { AgenciesService } from '@gitroom/nestjs-libraries/database/prisma/agencies/agencies.service';
 import { AgenciesRepository } from '@gitroom/nestjs-libraries/database/prisma/agencies/agencies.repository';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
+import { PixelProviderManager } from '@gitroom/nestjs-libraries/track/pixel.provider.manager';
+import { FacebookPixelProvider } from '@gitroom/nestjs-libraries/track/providers/facebook.pixel.provider';
+import { XPixelProvider } from '@gitroom/nestjs-libraries/track/providers/x.pixel.provider';
+import { LinkedInPixelProvider } from '@gitroom/nestjs-libraries/track/providers/linkedin.pixel.provider';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { WebhooksRepository } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.repository';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
@@ -75,6 +83,8 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     WebhooksService,
     IntegrationService,
     IntegrationRepository,
+    MetricsService,
+    MetricsRepository,
     PostsService,
     PostsRepository,
     StripeService,
@@ -99,10 +109,16 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     DeepgramService,
     ClippingService,
     ClippingRepository,
+    AutomationService,
+    AutomationRepository,
     FalService,
     EmailService,
     EncryptionService,
     TrackService,
+    PixelProviderManager,
+    FacebookPixelProvider,
+    XPixelProvider,
+    LinkedInPixelProvider,
     ShortLinkService,
     SetsService,
     SetsRepository,

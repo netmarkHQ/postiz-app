@@ -19,12 +19,14 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { groupBy, shuffle, uniqBy } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { CreateGeneratedPostsDto } from '@gitroom/nestjs-libraries/dtos/generator/create.generated.posts.dto';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CreateTagDto } from '@gitroom/nestjs-libraries/dtos/posts/create.tag.dto';
@@ -39,6 +41,7 @@ import { Readable } from 'stream';
 import { resolve, sep } from 'path';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 dayjs.extend(utc);
+dayjs.extend(timezone);
 import * as Sentry from '@sentry/nestjs';
 import { TemporalService } from 'nestjs-temporal-core';
 import { TypedSearchAttributes } from '@temporalio/common';
@@ -49,16 +52,22 @@ import {
 import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
+import {
+  fetchLinkPreview,
+  LinkPreview,
+} from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
-import { stripLinks } from '@gitroom/helpers/utils/strip.links';
+import { firstLink, stripLinks } from '@gitroom/helpers/utils/strip.links';
+import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
+import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -76,7 +85,9 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _automationService: AutomationService,
+    private _organizationService: OrganizationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -89,6 +100,14 @@ export class PostsService {
 
   updatePost(id: string, postId: string, releaseURL: string) {
     return this._postRepository.updatePost(id, postId, releaseURL);
+  }
+
+  // true when no other post of the channel has a note yet: checked before
+  // saving, so two posts noted at once both count as first rather than none
+  async setNote(id: string, note: string) {
+    const first = !(await this._postRepository.channelHasOtherNote(id));
+    await this._postRepository.setNote(id, note);
+    return first;
   }
 
   updateResolvedRelease(
@@ -516,7 +535,7 @@ export class PostsService {
             post.integration.id
           );
 
-          if (!integration) {
+          if (!integration || integration.deletedAt) {
             throw new BadRequestException(
               `Integration with id ${post.integration.id} not found`
             );
@@ -578,8 +597,91 @@ export class PostsService {
     ];
   }
 
+  // the card of the public preview: read only for the link saved in the post,
+  // never a url its viewer chose, and cached as every view would fetch it
+  async getPreviewLinkCard(post: {
+    settings: string | null;
+    image: string | null;
+    integration?: { providerIdentifier: string } | null;
+  }) {
+    const provider = this._integrationManager.getSocialIntegration(
+      post.integration?.providerIdentifier || ''
+    );
+    const settings = JSON.parse(post.settings || '{}');
+    const url = provider?.linkPreviewUrl
+      ? provider.linkPreviewUrl(settings)
+      : provider?.autoLinkPreview
+      ? settings?.url
+      : undefined;
+    if (!url || JSON.parse(post.image || '[]').length) {
+      return null;
+    }
+
+    const cached = await ioRedis.get(`link-preview:${url}`);
+    if (cached) {
+      return JSON.parse(cached) as LinkPreview | null;
+    }
+
+    const preview = await fetchLinkPreview(url);
+    await ioRedis.set(
+      `link-preview:${url}`,
+      JSON.stringify(preview),
+      'EX',
+      3600
+    );
+    return preview;
+  }
+
   async getPosts(orgId: string, query: GetPostsDto) {
     return this._postRepository.getPosts(orgId, query);
+  }
+
+  async getPostsPage(orgId: string, query: GetPostsDto, pageSize: number) {
+    const rows = await this._postRepository.getPosts(
+      orgId,
+      query,
+      !!query.includeAttachments
+    );
+    const all = !query.includeAttachments
+      ? rows
+      : rows.map(({ image, ...post }: any) => {
+          let attachments = [];
+          try {
+            attachments = JSON.parse(image || '[]');
+          } catch (err) {}
+          return {
+            ...post,
+            attachments: (Array.isArray(attachments) ? attachments : [])
+              .filter((a: any) => a?.path)
+              .map((a: any) => ({
+                ...(a.id ? { id: a.id } : {}),
+                path: a.path,
+                ...(a.alt ? { alt: a.alt } : {}),
+                ...(a.thumbnail ? { thumbnail: a.thumbnail } : {}),
+                ...(a.thumbnailTimestamp !== undefined &&
+                a.thumbnailTimestamp !== null
+                  ? { thumbnailTimestamp: a.thumbnailTimestamp }
+                  : {}),
+              })),
+          };
+        });
+    if (query.page === undefined) {
+      return { posts: all, total: all.length, hasMore: false };
+    }
+
+    const sorted = all.sort(
+      (a: any, b: any) =>
+        dayjs(a.publishDate).valueOf() - dayjs(b.publishDate).valueOf() ||
+        a.id.localeCompare(b.id)
+    );
+
+    return {
+      posts: sorted.slice(query.page * pageSize, (query.page + 1) * pageSize),
+      total: all.length,
+      page: query.page,
+      limit: pageSize,
+      hasMore: (query.page + 1) * pageSize < all.length,
+    };
   }
 
   async getPostsMinified(orgId: string, query: GetPostsDto) {
@@ -592,6 +694,10 @@ export class PostsService {
     return minifyPostsList(
       await this._postRepository.getPostsList(orgId, query)
     );
+  }
+
+  searchPosts(orgId: string, query: SearchPostsDto) {
+    return this._postRepository.searchPosts(orgId, query);
   }
 
   async updateMedia(id: string, imagesList: any[], convertToJPEG = false) {
@@ -842,7 +948,14 @@ export class PostsService {
       ),
       integrationPicture: posts[0]?.integration?.picture,
       integration: posts[0].integrationId,
-      settings: JSON.parse(posts[0].settings || '{}'),
+      // the editor keeps the automation with the channel's settings, it is
+      // taken out of them again when the post is saved
+      settings: {
+        ...JSON.parse(posts[0].settings || '{}'),
+        ...(posts[0].automationId
+          ? { automationId: posts[0].automationId }
+          : {}),
+      },
     };
   }
 
@@ -1060,7 +1173,7 @@ export class PostsService {
     try {
       await this._temporalService.client
         .getRawClient()
-        ?.workflow.start('postWorkflowV112', {
+        ?.workflow.start('postWorkflowV113', {
           workflowId: `post_${postId}`,
           taskQueue: 'main',
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',
@@ -1111,7 +1224,7 @@ export class PostsService {
           post?.integration?.id
         );
 
-        if (!integration) {
+        if (!integration || integration.deletedAt) {
           throw new BadRequestException(
             `Integration with id ${post?.integration?.id} not found`
           );
@@ -1215,6 +1328,32 @@ export class PostsService {
   ): Promise<any[]> {
     const postList = [];
     const batchId = uuidv4();
+
+    // an automation of another organization or platform is never attached,
+    // and one that was deleted since the editor loaded the post is removed
+    for (const post of body.posts) {
+      if (
+        post.automationId &&
+        !(await this._automationService.canAttach(
+          orgId,
+          post.automationId,
+          (post.settings as any)?.__type
+        ))
+      ) {
+        post.automationId = '';
+      }
+    }
+
+    const autoLinkPreview =
+      body.posts.some(
+        (post) =>
+          this._integrationManager.getSocialIntegration(
+            (post.settings as any)?.__type
+          )?.autoLinkPreview
+      ) &&
+      !!(await this._organizationService.getAutoLinkPreview(orgId))
+        ?.autoLinkPreview;
+
     for (const post of body.posts) {
       // the posts to update can't belong to another organization, an id that
       // doesn't exist yet is a new post (the editor makes one for every post)
@@ -1233,7 +1372,22 @@ export class PostsService {
       const provider = this._integrationManager.getSocialIntegration(
         (post.settings as any)?.__type
       );
-      const removeLinks = !!provider?.stripLinks?.();
+      const removeLinks = !!provider?.stripLinks?.(post.settings);
+
+      // a post without media gets its first link as the link preview card,
+      // unless the settings already hold a url ("" keeps it without a card)
+      if (
+        autoLinkPreview &&
+        provider?.autoLinkPreview &&
+        post.settings &&
+        (post.settings as any).url === undefined &&
+        !post.value?.[0]?.image?.length
+      ) {
+        const link = firstLink(post.value?.[0]?.content);
+        if (link) {
+          (post.settings as any).url = link;
+        }
+      }
 
       const messages = (post.value || []).map((p) => p.content);
       // No point shortlinking links on platforms that strip them out anyway
@@ -1266,6 +1420,14 @@ export class PostsService {
 
       if (!posts?.length) {
         return [] as any[];
+      }
+
+      // the platform sends the comments only to a subscribed channel, saving a
+      // post is also the moment to renew a subscription the platform dropped
+      if (post.automationId) {
+        this._automationService
+          .subscribeIntegration(orgId, post.integration.id)
+          .catch(() => {});
       }
 
       const existingIds = (post.value || []).map((p) => p.id).filter(Boolean);
@@ -1327,13 +1489,56 @@ export class PostsService {
     );
   }
 
-  private async updateUnpublishedPost(
+  // Move a not-yet-published post (scheduled or draft) to a new date, like
+  // dragging it on the calendar: content, settings and state stay, a scheduled
+  // post restarts its workflow for the new date and a draft stays a draft.
+  // The date is the local time in the timezone, UTC when none is passed.
+  async updatePostDate(
     orgId: string,
     postId: string,
-    changes: { settings?: Record<string, any>; image?: MediaDto[] },
-    creationMethod: CreationMethod
+    date: string,
+    timezone?: string
   ): Promise<{ postId: string; publishDate: string }> {
-    // Ordered as post -> comments, root includes integration and tags.
+    const [root] = await this.getUnpublishedPost(orgId, postId);
+
+    let newDate = dayjs.utc(date);
+    if (!newDate.isValid()) {
+      throw new BadRequestException('Invalid date');
+    }
+
+    if (timezone) {
+      // the local time in the timezone, so it can't carry an offset of its own
+      if (
+        !/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/.test(date)
+      ) {
+        throw new BadRequestException(
+          'Pass the date as YYYY-MM-DDTHH:mm:ss without an offset (Z or +hh:mm) when you pass a timezone, it is the local time in that timezone'
+        );
+      }
+
+      try {
+        newDate = dayjs.tz(date, timezone);
+      } catch (err) {
+        throw new BadRequestException('Invalid timezone');
+      }
+    }
+
+    if (!newDate.isAfter(dayjs.utc())) {
+      throw new BadRequestException(
+        'The new date already passed, pass a date in the future'
+      );
+    }
+
+    await this.changeDate(orgId, root.id, newDate.toISOString(), 'update');
+
+    return {
+      postId: root.id,
+      publishDate: newDate.utc().format('YYYY-MM-DDTHH:mm:ss'),
+    };
+  }
+
+  // Ordered as post -> comments, root includes integration and tags.
+  private async getUnpublishedPost(orgId: string, postId: string) {
     const ordered = await this.getPostsRecursively(postId, true, orgId, true);
 
     const [root] = ordered;
@@ -1361,6 +1566,18 @@ export class PostsService {
         'The publish time of this post already passed, it cannot be updated'
       );
     }
+
+    return ordered;
+  }
+
+  private async updateUnpublishedPost(
+    orgId: string,
+    postId: string,
+    changes: { settings?: Record<string, any>; image?: MediaDto[] },
+    creationMethod: CreationMethod
+  ): Promise<{ postId: string; publishDate: string }> {
+    const ordered = await this.getUnpublishedPost(orgId, postId);
+    const [root] = ordered;
 
     const integration = (root as any).integration;
 
@@ -1509,6 +1726,13 @@ export class PostsService {
     action: 'schedule' | 'update' = 'schedule'
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
+    const queued = getPostById.state === 'QUEUE';
+
+    if (queued && action !== 'schedule' && dayjs(date).isBefore(dayjs())) {
+      throw new BadRequestException(
+        'A scheduled post cannot be moved to a date that already passed'
+      );
+    }
 
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
@@ -1520,7 +1744,8 @@ export class PostsService {
       action
     );
 
-    if (action === 'schedule') {
+    // A scheduled post always waits for its new date
+    if (action === 'schedule' || queued) {
       try {
         await this.startWorkflow(
           getPostById.integration.providerIdentifier
@@ -1723,9 +1948,10 @@ export class PostsService {
     previewId: string,
     body: CreatePublicCommentDto,
     userId: string | null,
-    ip: string
+    ip: string,
+    orgId?: string
   ) {
-    const posts = await this.getPostsRecursively(previewId, false);
+    const posts = await this.getPostsRecursively(previewId, false, orgId);
     if (!posts.length) {
       throw new NotFoundException('Post not found');
     }
