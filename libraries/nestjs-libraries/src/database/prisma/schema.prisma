@@ -45,6 +45,7 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  channelMetrics ChannelMetric[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -398,6 +399,7 @@ model Integration {
   orderItems            OrderItems[]
   plugs                 Plugs[]
   posts                 Post[]
+  metrics               ChannelMetric[]
 
   @@unique([organizationId, internalId])
   @@index([rootInternalId])
@@ -1843,4 +1845,20 @@ model Announcement {
   description String
   color       AnnouncementColor @default(INFO)
   createdAt   DateTime          @default(now())
+}
+
+model ChannelMetric {
+  id             String       @id @default(cuid())
+  organizationId String
+  integrationId  String
+  metric         String
+  date           String
+  value          Float
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  integration    Integration  @relation(fields: [integrationId], references: [id])
+
+  @@unique([integrationId, metric, date])
+  @@index([organizationId, date])
 }
