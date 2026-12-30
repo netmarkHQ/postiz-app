@@ -8,6 +8,9 @@ import { YoutubeContinue } from '@gitroom/frontend/components/new-launch/provide
 import { TumblrContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/tumblr/tumblr.continue';
 
 import { GoogleSearchConsoleContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/google-search-console/google.search.console.continue';
+import { GoogleAdsContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/google-ads/google.ads.continue';
+import { MetaAdsContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/meta-ads/meta.ads.continue';
+import { TiktokAdsContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/tiktok-ads/tiktok.ads.continue';
 import { GoogleAnalyticsContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/google-analytics/google.analytics.continue';
 
 export const continueProviderList = {
@@ -19,4 +22,7 @@ export const continueProviderList = {
   tumblr: TumblrContinue,
   'google-search-console': GoogleSearchConsoleContinue,
   'google-analytics': GoogleAnalyticsContinue,
+  'google-ads': GoogleAdsContinue,
+  'meta-ads': MetaAdsContinue,
+  'tiktok-ads': TiktokAdsContinue,
 };

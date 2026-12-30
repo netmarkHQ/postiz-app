@@ -68,7 +68,12 @@ export class GoogleSearchConsoleProvider
     return [
       series('Clicks', 'clicks', { aggregation: 'sum' }),
       series('Impressions', 'impressions', { aggregation: 'sum' }),
-      series('CTR', 'ctr', { average: true }, 100),
+      this.ctr(
+        rows as any[],
+        (row) => row.keys[0],
+        (row) => row.clicks,
+        (row) => row.impressions
+      ),
       series('Average position', 'position', { aggregation: 'average' }),
     ];
   }

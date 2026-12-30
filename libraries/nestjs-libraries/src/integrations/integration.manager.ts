@@ -40,6 +40,9 @@ import { WhopProvider } from '@gitroom/nestjs-libraries/integrations/social/whop
 import { MeweProvider } from '@gitroom/nestjs-libraries/integrations/social/mewe.provider';
 import { GoogleSearchConsoleProvider } from '@gitroom/nestjs-libraries/integrations/social/google.search.console.provider';
 import { GoogleAnalyticsProvider } from '@gitroom/nestjs-libraries/integrations/social/google.analytics.provider';
+import { GoogleAdsProvider } from '@gitroom/nestjs-libraries/integrations/social/google.ads.provider';
+import { MetaAdsProvider } from '@gitroom/nestjs-libraries/integrations/social/meta.ads.provider';
+import { TiktokAdsProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.ads.provider';
 import { TumblrProvider } from '@gitroom/nestjs-libraries/integrations/social/tumblr.provider';
 
 export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
@@ -80,6 +83,10 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new TumblrProvider(),
   new GoogleSearchConsoleProvider(),
   new GoogleAnalyticsProvider(),
+  new GoogleAdsProvider(),
+  new MetaAdsProvider(),
+  // needs a TikTok Marketing API app of its own, not offered without one
+  ...(process.env.TIKTOK_ADS_APP_ID ? [new TiktokAdsProvider()] : []),
   // new MastodonCustomProvider(),
 ];
 
