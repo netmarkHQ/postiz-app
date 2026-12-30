@@ -154,6 +154,12 @@ export const PlatformAnalytics = () => {
         )}
       >
         <div className="flex gap-[12px] flex-col">
+          <Button
+            className="group-[.sidebar]:hidden"
+            onClick={() => router.push('/analytics/overview')}
+          >
+            {t('all_channels_overview', 'All channels overview')}
+          </Button>
           <div className="flex items-center mobile:hidden">
             <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
               {t('channels')}
