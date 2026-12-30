@@ -35,7 +35,11 @@ export class MetricsService {
         ? 'latest'
         : item.ratio
         ? 'ratio'
-        : item.aggregation || (item.average ? 'average' : 'sum');
+        : item.average
+        ? 'average'
+        : item.aggregation === 'average'
+        ? 'mean'
+        : item.aggregation || 'sum';
 
       return data
         .map((p) => ({

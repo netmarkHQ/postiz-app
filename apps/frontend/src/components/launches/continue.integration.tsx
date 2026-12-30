@@ -426,6 +426,8 @@ export const ContinueIntegration: FC<{
       gmb: 'Google Business',
       tumblr: 'Tumblr',
       'tiktok-business': 'TikTok Business',
+      'google-search-console': 'Google Search Console',
+      'google-analytics': 'Google Analytics 4',
     };
     return names[provider] || provider;
   }, [provider]);

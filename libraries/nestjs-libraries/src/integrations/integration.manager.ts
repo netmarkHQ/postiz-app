@@ -38,6 +38,8 @@ import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/
 import { SkoolProvider } from '@gitroom/nestjs-libraries/integrations/social/skool.provider';
 import { WhopProvider } from '@gitroom/nestjs-libraries/integrations/social/whop.provider';
 import { MeweProvider } from '@gitroom/nestjs-libraries/integrations/social/mewe.provider';
+import { GoogleSearchConsoleProvider } from '@gitroom/nestjs-libraries/integrations/social/google.search.console.provider';
+import { GoogleAnalyticsProvider } from '@gitroom/nestjs-libraries/integrations/social/google.analytics.provider';
 import { TumblrProvider } from '@gitroom/nestjs-libraries/integrations/social/tumblr.provider';
 
 export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
@@ -76,6 +78,8 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new SkoolProvider(),
   new MeweProvider(),
   new TumblrProvider(),
+  new GoogleSearchConsoleProvider(),
+  new GoogleAnalyticsProvider(),
   // new MastodonCustomProvider(),
 ];
 

@@ -363,7 +363,7 @@ export class AutopostService {
       return;
     }
 
-    const integrations = await this._integrationService.getIntegrationsList(
+    const integrations = await this._integrationService.getPublishableIntegrationsList(
       getPost.organizationId
     );
 

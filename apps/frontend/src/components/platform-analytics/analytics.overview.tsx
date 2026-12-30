@@ -16,7 +16,7 @@ interface HistoryRow {
   metric: string;
   date: string;
   value: number;
-  kind: 'sum' | 'average' | 'ratio' | 'latest' | null;
+  kind: 'sum' | 'average' | 'mean' | 'ratio' | 'latest' | null;
   integration: { id: string; name: string; providerIdentifier: string };
 }
 
@@ -39,7 +39,7 @@ const periodValue = (rows: HistoryRow[]) => {
     return last.value;
   }
   const sum = rows.reduce((all, row) => all + row.value, 0);
-  return last.kind === 'average' || last.kind === 'ratio'
+  return ['average', 'mean', 'ratio'].includes(last.kind || '')
     ? sum / rows.length
     : sum;
 };

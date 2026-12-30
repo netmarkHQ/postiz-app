@@ -303,6 +303,15 @@ export class IntegrationService {
     return this._integrationRepository.getIntegrationsList(org);
   }
 
+  // The channels something can be published to
+  async getPublishableIntegrationsList(org: string) {
+    return (await this.getIntegrationsList(org)).filter(
+      (p) =>
+        !this._integrationManager.getSocialIntegration(p.providerIdentifier)
+          ?.analyticsOnly
+    );
+  }
+
   getChannelHealth(org: string, includeDeleted = false) {
     return this._integrationRepository.getChannelHealth(org, includeDeleted);
   }
@@ -1328,9 +1337,14 @@ export class IntegrationService {
     orgId: string,
     integrationsId?: string
   ): Promise<number[]> {
-    const findTimes = await this._integrationRepository.getPostingTimes(
+    const found = await this._integrationRepository.getPostingTimes(
       orgId,
       integrationsId
+    );
+    const findTimes = found.filter(
+      (p) =>
+        !this._integrationManager.getSocialIntegration(p.providerIdentifier)
+          ?.analyticsOnly
     );
     return uniq(
       findTimes.reduce((all: any, current: any) => {

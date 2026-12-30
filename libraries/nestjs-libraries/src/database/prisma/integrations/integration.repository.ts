@@ -1326,6 +1326,7 @@ export class IntegrationRepository {
       },
       select: {
         postingTimes: true,
+        providerIdentifier: true,
       },
     });
   }

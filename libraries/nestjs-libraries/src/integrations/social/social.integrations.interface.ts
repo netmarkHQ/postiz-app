@@ -273,6 +273,8 @@ export interface SocialProvider
   toolTip?: string;
   oneTimeToken?: boolean;
   isBetweenSteps: boolean;
+  // a source of numbers that nothing can be published to
+  analyticsOnly?: boolean;
   // several pages of one login can be picked at once, each saved as a channel
   multiAdd?: boolean;
   pageRequiredToPost?: boolean;
