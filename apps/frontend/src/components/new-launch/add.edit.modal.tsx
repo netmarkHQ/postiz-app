@@ -56,7 +56,9 @@ export const AddEditModal: FC<AddEditModalProps> = (props) => {
   useEffect(() => {
     setDummy(!!props.dummy);
     setDate(props.date || newDayjs());
-    setAllIntegrations(props.allIntegrations || []);
+    setAllIntegrations(
+      (props.allIntegrations || []).filter((p: any) => !p.analyticsOnly)
+    );
     setIsCreateSet(!!props.addEditSets);
   }, []);
 

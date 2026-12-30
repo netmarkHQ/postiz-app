@@ -7,6 +7,9 @@ import { GmbContinue } from '@gitroom/frontend/components/new-launch/providers/c
 import { YoutubeContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/youtube/youtube.continue';
 import { TumblrContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/tumblr/tumblr.continue';
 
+import { GoogleSearchConsoleContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/google-search-console/google.search.console.continue';
+import { GoogleAnalyticsContinue } from '@gitroom/frontend/components/new-launch/providers/continue-provider/google-analytics/google.analytics.continue';
+
 export const continueProviderList = {
   instagram: InstagramContinue,
   facebook: FacebookContinue,
@@ -14,4 +17,6 @@ export const continueProviderList = {
   gmb: GmbContinue,
   youtube: YoutubeContinue,
   tumblr: TumblrContinue,
+  'google-search-console': GoogleSearchConsoleContinue,
+  'google-analytics': GoogleAnalyticsContinue,
 };

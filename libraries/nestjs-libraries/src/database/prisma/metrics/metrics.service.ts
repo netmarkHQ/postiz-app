@@ -35,7 +35,9 @@ export class MetricsService {
         ? 'latest'
         : item.ratio
         ? 'ratio'
-        : item.aggregation || (item.average ? 'average' : 'sum');
+        : item.average
+        ? 'percent'
+        : item.aggregation || 'sum';
 
       return data
         .map((p) => ({

@@ -71,7 +71,9 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
   const [selected, setSelected] = useState([]);
 
   const load = useCallback(async () => {
-    return (await (await fetch('/integrations/list')).json()).integrations;
+    return (
+      await (await fetch('/integrations/list')).json()
+    ).integrations.filter((p: any) => !p.analyticsOnly);
   }, []);
 
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');

@@ -303,6 +303,15 @@ export class IntegrationService {
     return this._integrationRepository.getIntegrationsList(org);
   }
 
+  // The channels something can be published to
+  async getPublishableIntegrationsList(org: string) {
+    return (await this.getIntegrationsList(org)).filter(
+      (p) =>
+        !this._integrationManager.getSocialIntegration(p.providerIdentifier)
+          ?.analyticsOnly
+    );
+  }
+
   getChannelHealth(org: string, includeDeleted = false) {
     return this._integrationRepository.getChannelHealth(org, includeDeleted);
   }

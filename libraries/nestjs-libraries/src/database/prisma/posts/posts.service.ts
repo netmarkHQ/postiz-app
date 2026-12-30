@@ -1763,7 +1763,7 @@ export class PostsService {
 
   async generatePostsDraft(orgId: string, body: CreateGeneratedPostsDto) {
     const getAllIntegrations = (
-      await this._integrationService.getIntegrationsList(orgId)
+      await this._integrationService.getPublishableIntegrationsList(orgId)
     ).filter((f) => !f.disabled && f.providerIdentifier !== 'reddit');
 
     // const posts = chunk(body.posts, getAllIntegrations.length);
