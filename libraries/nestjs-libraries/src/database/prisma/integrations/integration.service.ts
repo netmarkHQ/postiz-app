@@ -1337,9 +1337,14 @@ export class IntegrationService {
     orgId: string,
     integrationsId?: string
   ): Promise<number[]> {
-    const findTimes = await this._integrationRepository.getPostingTimes(
+    const found = await this._integrationRepository.getPostingTimes(
       orgId,
       integrationsId
+    );
+    const findTimes = found.filter(
+      (p) =>
+        !this._integrationManager.getSocialIntegration(p.providerIdentifier)
+          ?.analyticsOnly
     );
     return uniq(
       findTimes.reduce((all: any, current: any) => {

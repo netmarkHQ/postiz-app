@@ -7,10 +7,14 @@ import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashbo
 import dayjs from 'dayjs';
 
 const METRICS = [
-  { name: 'sessions', label: 'Sessions' },
-  { name: 'activeUsers', label: 'Active users' },
-  { name: 'screenPageViews', label: 'Page views' },
-  { name: 'keyEvents', label: 'Key events' },
+  { name: 'sessions', label: 'Sessions', aggregation: 'sum' as const },
+  {
+    name: 'activeUsers',
+    label: 'Daily active users',
+    aggregation: 'average' as const,
+  },
+  { name: 'screenPageViews', label: 'Page views', aggregation: 'sum' as const },
+  { name: 'keyEvents', label: 'Key events', aggregation: 'sum' as const },
 ];
 
 export class GoogleAnalyticsProvider
@@ -73,10 +77,10 @@ export class GoogleAnalyticsProvider
       return [];
     }
 
-    return METRICS.map(({ label }, index) => ({
+    return METRICS.map(({ label, aggregation }, index) => ({
       label,
       percentageChange: 0,
-      aggregation: 'sum' as const,
+      aggregation,
       data: (rows as any[]).map((row) => ({
         total: row.metricValues[index].value,
         // the API returns dates as 20261230

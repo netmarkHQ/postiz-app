@@ -6,6 +6,7 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import {
   BadBody,
+  RefreshToken,
   SocialAbstract,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -157,6 +158,9 @@ export abstract class GoogleSourceAbstract extends SocialAbstract {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const data = await response.json();
+    if (response.status === 401) {
+      throw new RefreshToken(this.identifier, JSON.stringify(data), '{}');
+    }
     if (!response.ok) {
       console.error(
         `${this.identifier} request failed (${response.status}):`,

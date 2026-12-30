@@ -36,7 +36,9 @@ export class MetricsService {
         : item.ratio
         ? 'ratio'
         : item.average
-        ? 'percent'
+        ? 'average'
+        : item.aggregation === 'average'
+        ? 'mean'
         : item.aggregation || 'sum';
 
       return data

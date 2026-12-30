@@ -53,13 +53,14 @@ export class GoogleSearchConsoleProvider
     const series = (
       label: string,
       key: string,
-      extra: Partial<AnalyticsData>
+      extra: Partial<AnalyticsData>,
+      scale = 1
     ): AnalyticsData => ({
       label,
       percentageChange: 0,
       ...extra,
       data: (rows as any[]).map((row) => ({
-        total: row[key],
+        total: String(row[key] * scale),
         date: row.keys[0],
       })),
     });
@@ -67,7 +68,7 @@ export class GoogleSearchConsoleProvider
     return [
       series('Clicks', 'clicks', { aggregation: 'sum' }),
       series('Impressions', 'impressions', { aggregation: 'sum' }),
-      series('CTR', 'ctr', { ratio: true, aggregation: 'average' }),
+      series('CTR', 'ctr', { average: true }, 100),
       series('Average position', 'position', { aggregation: 'average' }),
     ];
   }

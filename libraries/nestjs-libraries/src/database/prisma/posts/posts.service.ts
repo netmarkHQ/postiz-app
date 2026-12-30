@@ -1354,6 +1354,24 @@ export class PostsService {
       !!(await this._organizationService.getAutoLinkPreview(orgId))
         ?.autoLinkPreview;
 
+    const publishable = new Set(
+      (
+        await this._integrationService.getPublishableIntegrationsList(orgId)
+      ).map((p) => p.id)
+    );
+    const all = await this._integrationService.getIntegrationsList(orgId);
+    if (
+      all.some(
+        (i) =>
+          !publishable.has(i.id) &&
+          body.posts.some((p) => p.integration?.id === i.id)
+      )
+    ) {
+      throw new BadRequestException(
+        'This channel only reports numbers, it cannot publish posts'
+      );
+    }
+
     for (const post of body.posts) {
       // the posts to update can't belong to another organization, an id that
       // doesn't exist yet is a new post (the editor makes one for every post)

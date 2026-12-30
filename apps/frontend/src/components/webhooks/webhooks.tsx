@@ -150,7 +150,11 @@ export const AddOrEditWebhook: FC<{
   });
   const integrations = form.watch('integrations');
   const integration = useCallback(async () => {
-    return (await fetch('/integrations/list')).json();
+    const list = await (await fetch('/integrations/list')).json();
+    return {
+      ...list,
+      integrations: list.integrations.filter((p: any) => !p.analyticsOnly),
+    };
   }, []);
   const changeIntegration = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {

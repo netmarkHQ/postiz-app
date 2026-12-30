@@ -16,7 +16,7 @@ interface HistoryRow {
   metric: string;
   date: string;
   value: number;
-  kind: 'sum' | 'average' | 'percent' | 'ratio' | 'latest' | null;
+  kind: 'sum' | 'average' | 'mean' | 'ratio' | 'latest' | null;
   integration: { id: string; name: string; providerIdentifier: string };
 }
 
@@ -39,7 +39,7 @@ const periodValue = (rows: HistoryRow[]) => {
     return last.value;
   }
   const sum = rows.reduce((all, row) => all + row.value, 0);
-  return ['average', 'percent', 'ratio'].includes(last.kind || '')
+  return ['average', 'mean', 'ratio'].includes(last.kind || '')
     ? sum / rows.length
     : sum;
 };
@@ -113,7 +113,7 @@ export const AnalyticsOverview = () => {
                 <div className="text-[13px] text-textItemBlur">{metric}</div>
                 <div className="text-[24px] font-[600]">
                   {formatMetric(periodValue(points), {
-                    average: points[points.length - 1].kind === 'percent',
+                    average: points[points.length - 1].kind === 'average',
                     ratio: points[points.length - 1].kind === 'ratio',
                   })}
                 </div>

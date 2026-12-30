@@ -106,6 +106,7 @@ export interface Integrations {
   disabled?: boolean;
   refreshNeeded?: boolean;
   inBetweenSteps: boolean;
+  analyticsOnly?: boolean;
   editor: 'none' | 'normal' | 'markdown' | 'html';
   stripLinks?: boolean;
   display: string;
