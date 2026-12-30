@@ -1959,6 +1959,8 @@ model ChannelMetric {
   metric         String
   date           String
   value          Float
+  // how the days add up over a period: sum, average, ratio or latest
+  kind           String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id])

@@ -5,6 +5,7 @@ export interface MetricPoint {
   metric: string;
   date: string;
   value: number;
+  kind: string;
 }
 
 @Injectable()
@@ -32,13 +33,20 @@ export class MetricsRepository {
     integrationId: string,
     points: MetricPoint[]
   ) {
-    for (const { metric, date, value } of points) {
+    for (const { metric, date, value, kind } of points) {
       await this._channelMetric.model.channelMetric.upsert({
         where: {
           integrationId_metric_date: { integrationId, metric, date },
         },
-        create: { organizationId, integrationId, metric, date, value },
-        update: { value },
+        create: {
+          organizationId,
+          integrationId,
+          metric,
+          date,
+          value,
+          kind,
+        },
+        update: { value, kind },
       });
     }
   }
@@ -55,6 +63,7 @@ export class MetricsRepository {
         metric: true,
         date: true,
         value: true,
+        kind: true,
         integration: {
           select: { id: true, name: true, providerIdentifier: true },
         },

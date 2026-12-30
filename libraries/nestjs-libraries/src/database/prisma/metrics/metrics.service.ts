@@ -31,12 +31,18 @@ export class MetricsService {
       const data = item.notDaily
         ? item.data.slice(-1).map((p) => ({ ...p, date: today }))
         : item.data;
+      const kind = item.notDaily
+        ? 'latest'
+        : item.ratio
+        ? 'ratio'
+        : item.aggregation || (item.average ? 'average' : 'sum');
 
       return data
         .map((p) => ({
           metric: item.label,
           date: dayjs(p.date).format('YYYY-MM-DD'),
           value: Number(p.total),
+          kind,
         }))
         .filter((p) => Number.isFinite(p.value));
     });
