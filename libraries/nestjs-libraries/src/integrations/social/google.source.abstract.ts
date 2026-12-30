@@ -1,40 +1,15 @@
 import {
   AnalyticsData,
   AuthTokenDetails,
-  PostDetails,
-  PostResponse,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
-import {
-  BadBody,
-  RefreshToken,
-  SocialAbstract,
-} from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { ReportSourceAbstract } from '@gitroom/nestjs-libraries/integrations/social/report.source.abstract';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { google } from 'googleapis';
 
-// A Google account connected for its numbers only: a site or a property is
-// picked as the channel, and nothing is ever published to it
-export abstract class GoogleSourceAbstract extends SocialAbstract {
-  abstract identifier: string;
-  abstract name: string;
+// A Google login connected as a report-only source
+export abstract class GoogleSourceAbstract extends ReportSourceAbstract {
   abstract scopes: string[];
-  isBetweenSteps = true;
-  multiAdd = true;
-  pageRequiredToPost = true;
-  analyticsOnly = true;
-  editor = 'none' as const;
-
-  maxLength() {
-    return 0;
-  }
-
-  analyticsDays() {
-    return [7, 30, 90];
-  }
-
-  override async checkValidity(): Promise<string | true> {
-    return 'This channel only reports numbers, it cannot publish posts';
-  }
 
   private client() {
     return new google.auth.OAuth2({
@@ -107,53 +82,18 @@ export abstract class GoogleSourceAbstract extends SocialAbstract {
     };
   }
 
-  abstract pages(
-    accessToken: string
-  ): Promise<Array<{ id: string; name: string }>>;
-
-  async fetchPageInformation(accessToken: string, data: { id: string }) {
-    const page = (await this.pages(accessToken)).find((p) => p.id === data.id);
-
-    return {
-      id: page?.id || '',
-      name: page?.name || '',
-      access_token: accessToken,
-      picture: '',
-      username: '',
-    };
-  }
-
-  async reConnect(
-    id: string,
-    requiredId: string,
-    accessToken: string
-  ): Promise<Omit<AuthTokenDetails, 'refreshToken' | 'expiresIn'>> {
-    const information = await this.fetchPageInformation(accessToken, {
-      id: requiredId,
-    });
-    if (!information.id) {
-      throw new Error('The account has no access to this channel');
-    }
-
-    return {
-      id: information.id,
-      name: information.name,
-      accessToken,
-      picture: information.picture,
-      username: information.username,
-    };
-  }
-
   protected async googleFetch(
     accessToken: string,
     url: string,
-    body?: object
+    body?: object,
+    headers: Record<string, string> = {}
   ) {
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -170,23 +110,4 @@ export abstract class GoogleSourceAbstract extends SocialAbstract {
 
     return data;
   }
-
-  async post(
-    id: string,
-    accessToken: string,
-    postDetails: PostDetails[]
-  ): Promise<PostResponse[]> {
-    throw new BadBody(
-      this.identifier,
-      '{}',
-      '{}',
-      'This channel only reports numbers, it cannot publish posts'
-    );
-  }
-
-  abstract analytics(
-    id: string,
-    accessToken: string,
-    date: number
-  ): Promise<AnalyticsData[]>;
 }

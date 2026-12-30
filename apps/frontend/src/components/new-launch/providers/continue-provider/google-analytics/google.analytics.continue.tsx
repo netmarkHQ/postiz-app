@@ -7,7 +7,10 @@ interface SourceItem {
   name: string;
 }
 
-export const GoogleAnalyticsContinue = withContinueProvider<SourceItem, { id: string }>({
+export const GoogleAnalyticsContinue = withContinueProvider<
+  SourceItem,
+  { id: string }
+>({
   endpoint: 'pages',
   swrKey: 'load-analytics-properties',
   titleKey: 'select_properties',
@@ -23,5 +26,9 @@ export const GoogleAnalyticsContinue = withContinueProvider<SourceItem, { id: st
   getSelectionValue: (item) => ({ id: item.id }),
   transformSaveData: (selection) => selection,
   isSelected: (item, selection) => selection?.id === item.id,
-  renderItem: (item) => <div className="text-sm font-medium">{item.name}</div>,
+  renderItem: (item) => (
+    <div className="w-full text-center text-sm font-medium break-all">
+      {item.name}
+    </div>
+  ),
 });

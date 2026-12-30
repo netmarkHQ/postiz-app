@@ -81,6 +81,7 @@ export interface AnalyticsData {
   data: Array<{ total: string; date: string }>;
   percentageChange: number;
   average?: boolean; // averaged instead of summed, and shown with a %
+  periodTotal?: string; // the period value, when the daily points alone can't give it
   ratio?: boolean; // The values are 0-1 ratios, shown as percentages
   notDaily?: boolean; // The points are not one per day (e.g. a start and an end value): the period total is shown, never charted
   aggregation?: 'sum' | 'average' | 'latest'; // How the daily points make the period value: sum (default), average (daily unique counts like reach) or latest (levels like total followers)

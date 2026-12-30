@@ -1106,6 +1106,10 @@ export class IntegrationService {
       return undefined;
     }
 
+    if (metric.periodTotal !== undefined) {
+      return metric.periodTotal;
+    }
+
     if (metric.aggregation === 'latest') {
       return String(values[values.length - 1]);
     }

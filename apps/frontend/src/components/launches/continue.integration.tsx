@@ -114,7 +114,7 @@ export const ContinueIntegration: FC<{
       };
     }
 
-    if (provider === 'tiktok-business') {
+    if (provider === 'tiktok-business' || provider === 'tiktok-ads') {
       // The TikTok Business API redirects back with `auth_code` instead of `code`
       return {
         state: searchParams.state || '',
@@ -361,9 +361,7 @@ export const ContinueIntegration: FC<{
                   } channels added, ${failed[0].error}`
                 )
               : 'Channel Added'
-          }${
-            twoStepState.onboarding ? '&onboarding=true' : ''
-          }`,
+          }${twoStepState.onboarding ? '&onboarding=true' : ''}`,
           twoStepState.returnURL,
           'Channel Added'
         );
@@ -428,6 +426,9 @@ export const ContinueIntegration: FC<{
       'tiktok-business': 'TikTok Business',
       'google-search-console': 'Google Search Console',
       'google-analytics': 'Google Analytics 4',
+      'google-ads': 'Google Ads',
+      'meta-ads': 'Meta Ads',
+      'tiktok-ads': 'TikTok Ads',
     };
     return names[provider] || provider;
   }, [provider]);
