@@ -99,6 +99,10 @@ export class EnterpriseController {
         load.provider
       );
 
+      if (integrationProvider.instanceLogin?.()) {
+        throw new Error('Integration not allowed');
+      }
+
       const { codeVerifier, state, url } =
         await integrationProvider.generateAuthUrl();
 

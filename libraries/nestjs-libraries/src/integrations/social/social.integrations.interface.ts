@@ -260,6 +260,9 @@ export interface SocialProvider
   extensionCookies?: { name: string; domain: string }[];
   editor: 'none' | 'normal' | 'markdown' | 'html';
   inlineImages?: (settings?: any) => boolean;
+  // true when connecting uses a login the instance holds itself: only a signed
+  // in member may start it, never a connect link or an API caller
+  instanceLogin?: () => boolean;
   customFields?: () => Promise<
     {
       key: string;
