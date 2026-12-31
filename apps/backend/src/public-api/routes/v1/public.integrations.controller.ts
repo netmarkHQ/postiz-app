@@ -372,6 +372,13 @@ export class PublicIntegrationsController {
       migrateTo || integration
     );
 
+    if (integrationProvider.instanceLogin?.()) {
+      throw new HttpException(
+        { msg: 'This integration can only be connected from inside the app' },
+        400
+      );
+    }
+
     if (integrationProvider.externalUrl) {
       throw new HttpException(
         {

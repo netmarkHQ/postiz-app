@@ -922,6 +922,13 @@ export class IntegrationService {
       await this.loadConnectLink(token);
     const provider = this._integrationManager.getSocialIntegration(integration);
 
+    if (provider.instanceLogin?.()) {
+      throw new HttpException(
+        'This channel can only be added from inside the app',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
     try {
       const { codeVerifier, state, url } = await provider.generateAuthUrl();
 
